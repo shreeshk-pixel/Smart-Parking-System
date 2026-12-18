@@ -60,7 +60,7 @@ export const POST = handle(async (req) => {
 
     const cancelled = await client.query(
       `UPDATE bookings
-          SET status = 'cancelled', qr_token = NULL, exit_code_enc = NULL, exit_code_hash = NULL
+          SET status = 'cancelled', qr_token = NULL, exit_code_enc = NULL
         WHERE user_id = $1 AND status = 'booked'`,
       [user.id]
     );
