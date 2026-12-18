@@ -1,10 +1,10 @@
 -- Demo data (v2). The app runs this only when the users table is empty.
--- seed_demo_v3.sql runs right after it and sets the real passwords (documented privately, not in this repo).
+-- Uses the current private demo password hashes (passwords are never stored in this repo).
 INSERT INTO users (name,email,phone,password_hash,role) VALUES
-('Admin','admin@parking.com','9000000000','$2a$10$PQS.zOY51K8yV.oJMz4VauV7xDFpgKMYCaqvHqnwZfGlt3LiZ9JsW','admin'),
-('Rahul Patil','rahul@example.com','9000000001','$2a$10$Qyo7uLH8p02DMy91ATBK6OtcOFXhF9Dnnrxv8cN2q7jL6DW.xC2uC','user'),
-('Sneha Kulkarni','sneha@example.com','9000000002','$2a$10$Qyo7uLH8p02DMy91ATBK6OtcOFXhF9Dnnrxv8cN2q7jL6DW.xC2uC','user'),
-('Arjun Desai','arjun@example.com','9000000003','$2a$10$Qyo7uLH8p02DMy91ATBK6OtcOFXhF9Dnnrxv8cN2q7jL6DW.xC2uC','user');
+('Admin','admin@parking.com','9000000000','$2a$10$/T8e0ZwaBf.TvlPjJd5QWeEfk35dYs/hvav.ES005Sfl3sPZtaOwq','admin'),
+('Rahul Patil','rahul@example.com','9000000001','$2a$10$BB1LljVlGZanZeSG.Z5g.eyf3CLfIeH4dUx0NmnS2jGcS.f3.1tim','user'),
+('Sneha Kulkarni','sneha@example.com','9000000002','$2a$10$BB1LljVlGZanZeSG.Z5g.eyf3CLfIeH4dUx0NmnS2jGcS.f3.1tim','user'),
+('Arjun Desai','arjun@example.com','9000000003','$2a$10$BB1LljVlGZanZeSG.Z5g.eyf3CLfIeH4dUx0NmnS2jGcS.f3.1tim','user');
 
 INSERT INTO parking_locations (name,address,latitude,longitude,price_per_hour) VALUES
 ('Central Bus Stand Parking','CBT, Belagavi',15.8650,74.5120,20.00),

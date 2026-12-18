@@ -65,12 +65,15 @@ npm run dev
 - **Headers:** Content-Security-Policy, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener/Resource-Policy (set in `next.config.mjs`). No `X-Powered-By`, no browser source maps.
 - **Secrets:** only `DATABASE_URL` and `SESSION_SECRET`, both server-only (see `.env.example`). In production the app fails closed if `SESSION_SECRET` is missing or shorter than 32 characters. The database connection uses TLS with certificate checking.
 - **Privacy:** the report preview masks emails and phone numbers; full details are only in the CSV/PDF downloads, which are logged. CSV cells starting with `=`, `+`, `-` or `@` are neutralised (no Excel formula injection).
-- **Activity log** (Admin → Activity log, table `audit_log`): logins, failed and blocked logins, admin changes, QR scans and report exports.
+- **Account deletion** (`/account`, `POST /api/account/delete`): logged-in customers can permanently delete/anonymise their account after confirming their password and typing `DELETE`. Active parked vehicles block deletion; upcoming bookings are cancelled, personal data is removed while aggregate booking records stay intact, all sessions are revoked, and the event is logged.
+- **Optional Cloudflare Turnstile:** set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to enable server-verified bot checks on login and registration (disabled by default when unset).
+- **Activity log** (Admin → Activity log, table `audit_log`): logins, failed and blocked logins, account deletions, admin changes, QR scans and report exports.
+- **Operations & CI:** backup/restore steps, secret rotation runbook, least-privilege Postgres SQL (`sql/least_privilege_user.sql`), and optional Cloudflare proxy guidance are in `SECURITY.md`. Automated secret scanning, `npm audit`, build checks, and CodeQL run via `.github/workflows/security-checks.yml`.
 
 ## Project structure
 - `middleware.js`: the login wall for pages and APIs.
 - `app/(auth)/`: the login and register pages.
-- `app/(app)/`: the customer pages (find parking, my bookings).
+- `app/(app)/`: the customer pages (find parking, my bookings, account).
 - `app/(admin)/`: the admin pages (dashboard, locations, slots, scan, reports, activity log).
 - `app/api/*`: JSON routes. `app/api/admin/report` serves `?format=json|csv|pdf`.
 - `components/`: the app shell, theme toggle, icons, map and booking UI, and the scanner.

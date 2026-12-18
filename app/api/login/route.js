@@ -1,12 +1,14 @@
-// POST /api/login  {email, password}
+// POST /api/login  {email, password, turnstileToken?}
 // Same message and (roughly) the same time whether the email exists or not, so accounts can't be
 // discovered. Limits: 5 tries per email and 50 per IP address every 15 minutes
 // (a successful login resets the email counter).
+// Optional Cloudflare Turnstile verification runs when TURNSTILE_SECRET_KEY is configured.
 import bcrypt from "bcryptjs";
 import { query, queryOne } from "@/lib/db";
 import { setSession } from "@/lib/session";
 import { ok, fail, readBody, handle } from "@/lib/server";
 import { clientIp, rateLimit, clearRateLimit, audit, BCRYPT_COST } from "@/lib/security";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 // Hash of a random string (same cost as real hashes): compared against when the email is unknown, so
 // both cases cost one bcrypt and take the same time
@@ -25,6 +27,9 @@ export const POST = handle(async (req) => {
     return limited;
   }
 
+  const ts = await verifyTurnstile(b.turnstileToken, ip);
+  if (!ts.ok) return fail(ts.error, 400);
+
   const user = email ? await queryOne("SELECT * FROM users WHERE LOWER(email) = $1", [email]) : null;
   const good = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !good) {
@@ -42,5 +47,5 @@ export const POST = handle(async (req) => {
   // Where this role lives (the login page uses it to redirect and to check ?next=)
   const admin = user.role === "admin";
   return ok({ id: user.id, name: user.name, role: user.role, home: admin ? "/admin" : "/",
-              areas: admin ? ["/admin"] : ["/", "/my-bookings"], home_api: admin ? "/api/admin_stats" : "/api/locations" });
+              areas: admin ? ["/admin"] : ["/", "/my-bookings", "/account"], home_api: admin ? "/api/admin_stats" : "/api/locations" });
 });

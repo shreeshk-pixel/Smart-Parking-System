@@ -1,21 +1,24 @@
 // Security headers for every page and API response, plus build settings.
 // jspdf is loaded from node_modules at runtime (not bundled), which is what its Node build expects.
 const dev = process.env.NODE_ENV !== "production";
+const turnstileEnabled = Boolean((process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim());
+const cfOrigin = "https://challenges.cloudflare.com";
 
 // Content-Security-Policy: scripts, styles, fonts and API calls only from this site; map tiles from
 // OpenStreetMap; QR codes are data: images; the camera scanner uses blob: URLs. No other site may put
 // this app in a frame (clickjacking). 'unsafe-inline' is needed by the statically generated Next.js pages.
+// Cloudflare Turnstile origins are only added when NEXT_PUBLIC_TURNSTILE_SITE_KEY is configured.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}${turnstileEnabled ? ` ${cfOrigin}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self'${turnstileEnabled ? ` ${cfOrigin}` : ""}`,
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
-  "frame-src 'none'",
+  `frame-src ${turnstileEnabled ? cfOrigin : "'none'"}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

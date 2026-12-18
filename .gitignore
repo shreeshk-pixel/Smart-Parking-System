@@ -1,6 +1,32 @@
 node_modules
 .next
+dist/
+build/
+out/
+.vercel/
 .env*
+
+# secrets, keys, certificates and database dumps (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.log
+*.dump
+*.sql.gz
+*.bak
+*.backup
+backups/
+service-account*.json
+*secret*.json
+.npmrc
+
+# local OS and IDE files
+.DS_Store
+Thumbs.db
+.idea/
 
 # private notes (never publish)
 docs/

@@ -8,8 +8,8 @@ const COOKIE = "sp_session";
 const PUBLIC_PAGES = ["/login", "/register"];
 const PUBLIC_APIS = ["/api/login", "/api/register"];
 // Pages and APIs for parking customers only. Admins manage the system and never book.
-const USER_PAGES = ["/", "/my-bookings"];
-const USER_APIS = ["/api/book", "/api/pay", "/api/cancel", "/api/my_bookings"];
+const USER_PAGES = ["/", "/my-bookings", "/account"];
+const USER_APIS = ["/api/book", "/api/pay", "/api/cancel", "/api/my_bookings", "/api/account/delete"];
 // Admin-only APIs. Anyone else gets a plain 404, as if they didn't exist (the routes check again themselves).
 const isAdminApi = (p) => p === "/api/admin" || p.startsWith("/api/admin/") || ["/api/admin_stats", "/api/verify_qr", "/api/exit_code"].includes(p);
 const isAdminPage = (p) => p === "/admin" || p.startsWith("/admin/");
