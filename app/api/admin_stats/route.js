@@ -12,12 +12,12 @@ export const GET = handle(async () => {
     query(`
       SELECT s.floor, s.vehicle_type,
         NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = s.id AND b.status IN ('booked','entered')
-                    AND b.start_time < NOW() AND b.end_time > NOW()) AS available
+) AS available
       FROM slots s WHERE s.is_active = TRUE`),
     queryOne(`
       SELECT
         (SELECT COUNT(DISTINCT b.slot_id) FROM bookings b JOIN slots s ON s.id = b.slot_id
-          WHERE s.is_active = TRUE AND b.status IN ('booked','entered') AND b.start_time < NOW() AND b.end_time > NOW()) AS occupied_now,
+          WHERE s.is_active = TRUE AND b.status IN ('booked','entered')) AS occupied_now,
         (SELECT COUNT(*) FROM bookings
           WHERE (created_at AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date) AS today_bookings,
         (SELECT COALESCE(SUM(amount), 0) FROM bookings WHERE payment_status = 'paid' AND status <> 'cancelled') AS revenue`),

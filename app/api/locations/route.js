@@ -6,11 +6,11 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async () => {
   const [, err] = await needUser();
   if (err) return err;
-  // "free" = active slot with no booked/entered booking covering this moment
+  // "free" = active slot with no booked/entered booking (dates/times are display only)
   const rows = await query(`
     WITH s AS (
       SELECT s.*, NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = s.id AND b.status IN ('booked','entered')
-                              AND b.start_time < NOW() AND b.end_time > NOW()) AS free
+) AS free
       FROM slots s WHERE s.is_active = TRUE)
     SELECT l.id, l.name, l.address, l.latitude, l.longitude, l.price_per_hour,
            COUNT(s.id)::int AS total_slots,

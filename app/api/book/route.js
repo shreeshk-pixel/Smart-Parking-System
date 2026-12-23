@@ -1,5 +1,7 @@
 // POST /api/book  {slot_id, vehicle_number, start_time, end_time}
-// Stops double booking: locks the slot row, then checks for overlapping bookings.
+// start_time / end_time are only stored for display on the ticket: a booking is never refused because of
+// them (missing or odd values fall back to "now" -> "now + 1 hour").
+// Stops double booking: locks the slot row, then checks that the slot has no active (booked/entered) booking.
 import crypto from "crypto";
 import { transaction } from "@/lib/db";
 import { ok, fail, needCustomer, readBody, parseTime, handle } from "@/lib/server";
@@ -20,39 +22,37 @@ export const POST = handle(async (req) => {
   if (!slotId || !String(b.vehicle_number || "").trim()) return fail("slot and vehicle number are required");
   const [vehicle, bad] = check(VEHICLE, String(b.vehicle_number));
   if (bad) return bad;
-  if (!start || !end) return fail("bad time format, use YYYY-MM-DD HH:MM");
-  if (end <= start) return fail("end time must be after start time");
+  // Times are for display only. Missing or unreadable times: use now -> now + 1 hour (IST).
+  const istText = (ms) => new Date(ms + 330 * 60000).toISOString().slice(0, 16).replace("T", " ") + ":00+05:30";
+  let startT = start || istText(Date.now());
+  let endT = end;
+  const t = (x) => new Date(String(x).replace(" ", "T")).getTime();
+  // No end, or an end that isn't after the start: show a 1-hour slot from the start
+  if (!endT || !(t(endT) > t(startT))) endT = istText(t(startT) - 330 * 60000 + 3600000);
   // The amount is always worked out here on the server from the slot's price; anything the browser
-  // sends about price is ignored. Bookings are limited to 24 hours, at most 30 days ahead.
-  const ms = new Date(end.replace(" ", "T")) - new Date(start.replace(" ", "T"));
-  if (ms > 24 * 3600000) return fail("a booking can be at most 24 hours long");
-  if (new Date(start.replace(" ", "T")) - Date.now() > 30 * 24 * 3600000) return fail("you can book at most 30 days ahead");
+  // sends about price is ignored.
   const limited = await rateLimit(`book:user:${user.id}`, 30, 3600);
   if (limited) return limited;
 
   return transaction(async (db) => {
-    const past = await db.query("SELECT $1::timestamptz < NOW() AS past", [end]);
-    if (past.rows[0].past) return fail("that time has already passed");
-
     // Lock this slot so two people can't book it at the same moment
     const slot = (await db.query(
       `SELECT s.id, s.slot_label, s.floor, s.vehicle_type, l.price_per_hour FROM slots s JOIN parking_locations l ON l.id = s.location_id
        WHERE s.id = $1 AND s.is_active = TRUE FOR UPDATE OF s`, [slotId])).rows[0];
     if (!slot) return fail("slot not found", 404);
 
-    // Overlap rule: existing start < new end AND existing end > new start
+    // A slot is taken while it has an active booking (booked or entered), whatever the dates/times say
     const clash = await db.query(
-      `SELECT 1 FROM bookings WHERE slot_id = $1 AND status IN ('booked','entered')
-       AND start_time < $2 AND end_time > $3 LIMIT 1`, [slotId, end, start]);
-    if (clash.rows.length) return fail("slot already booked for that time", 409);
+      `SELECT 1 FROM bookings WHERE slot_id = $1 AND status IN ('booked','entered') LIMIT 1`, [slotId]);
+    if (clash.rows.length) return fail("slot already booked", 409);
 
-    const hours = Math.max(1, Math.ceil((new Date(end.replace(" ", "T")) - new Date(start.replace(" ", "T"))) / 3600000));
+    const hours = Math.max(1, Math.ceil((t(endT) - t(startT)) / 3600000));
     const amount = hours * Number(slot.price_per_hour);
     const row = (await db.query(
       `INSERT INTO bookings (user_id, slot_id, vehicle_number, start_time, end_time, amount, status, payment_status, qr_token, exit_code_enc)
        VALUES ($1, $2, $3, $4, $5, $6, 'booked', 'pending', $7, $8) RETURNING id`,
       // qr_token: secret behind the signed QR pass. exit_code_enc: the customer's 6-digit exit code, encrypted.
-      [user.id, slotId, vehicle, start, end, amount, crypto.randomBytes(16).toString("hex"), sealExitCode(newExitCode())])).rows[0];
+      [user.id, slotId, vehicle, startT, endT, amount, crypto.randomBytes(16).toString("hex"), sealExitCode(newExitCode())])).rows[0];
     return ok({ booking_id: row.id, amount, slot_label: slot.slot_label, floor: slot.floor,
                 floor_name: floorName(slot.floor), vehicle_type: slot.vehicle_type });
   });
